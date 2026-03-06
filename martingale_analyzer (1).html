@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Martingale Analyzer — Alauddin Ahmed</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#070a0f; --bg2:#0d1117; --bg3:#131920;
+  --border:#1e2a38; --border2:#2a3a4a;
+  --text:#c8d6e5; --muted:#566878;
+  --accent:#00d4aa; --accent2:#0099ff;
+  --win:#00e676; --loss:#ff3d5a; --warn:#ffab40;
+  --mono:'Share Tech Mono',monospace; --sans:'Barlow',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,170,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,170,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+.wrap{max-width:1400px;margin:0 auto;padding:0 24px;position:relative;z-index:1;}
+
+/* HEADER */
+header{border-bottom:1px solid var(--border);padding:16px 0;background:linear-gradient(to bottom,rgba(0,212,170,0.05),transparent);}
+.header-inner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+.logo-title{font-family:var(--mono);font-size:21px;color:var(--accent);letter-spacing:2px;}
+.logo-sub{font-size:11px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-top:3px;}
+.header-credits{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:right;line-height:2;}
+.header-credits span{color:var(--accent);}
+.header-credits a{color:var(--accent);text-decoration:none;}
+.header-credits a:hover{text-decoration:underline;}
+
+/* SECTION LABEL */
+.sec-label{font-family:var(--mono);font-size:10px;color:var(--accent);letter-spacing:4px;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:10px;}
+.sec-label::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:20px;transition:border-color .2s;}
+.card:hover{border-color:var(--border2);}
+.card.accent-border{border-color:var(--accent);box-shadow:0 0 20px rgba(0,212,170,0.07);}
+
+/* INPUTS */
+input,textarea,select{background:var(--bg3);border:1px solid var(--border2);border-radius:5px;color:var(--text);font-family:var(--mono);font-size:13px;padding:9px 12px;width:100%;outline:none;transition:border-color .2s,box-shadow .2s;}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,212,170,0.12);}
+textarea{resize:vertical;min-height:88px;line-height:1.6;}
+label{font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;display:block;}
+.input-group{margin-bottom:14px;}
+.input-row{display:grid;gap:14px;}
+
+/* BUTTONS */
+.btn{font-family:var(--mono);font-size:12px;letter-spacing:2px;text-transform:uppercase;padding:10px 22px;border-radius:5px;border:none;cursor:pointer;transition:all .18s;}
+.btn-primary{background:var(--accent);color:#070a0f;font-weight:700;}
+.btn-primary:hover{background:#00f0c0;box-shadow:0 0 16px rgba(0,212,170,0.35);}
+.btn-outline{background:transparent;border:1px solid var(--border2);color:var(--text);}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent);}
+
+/* TOGGLE SWITCH */
+.toggle-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.toggle-lbl{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--muted);transition:color .2s;}
+.toggle-lbl.on{color:var(--accent);}
+.toggle{position:relative;width:50px;height:26px;flex-shrink:0;}
+.toggle input{opacity:0;width:0;height:0;position:absolute;}
+.tslider{position:absolute;cursor:pointer;inset:0;background:var(--bg3);border:1px solid var(--border2);border-radius:26px;transition:all .25s;}
+.tslider:before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:var(--muted);border-radius:50%;transition:all .25s;}
+.toggle input:checked+.tslider{background:rgba(0,212,170,0.15);border-color:var(--accent);}
+.toggle input:checked+.tslider:before{transform:translateX(24px);background:var(--accent);}
+
+/* MONTH CHIPS (multi-select) */
+.chip-row{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;}
+.chip{font-family:var(--mono);font-size:11px;padding:5px 13px;border-radius:4px;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;transition:all .15s;user-select:none;}
+.chip:hover{border-color:var(--accent2);color:var(--accent2);}
+.chip.sel{background:rgba(0,153,255,0.12);border-color:var(--accent2);color:var(--accent2);}
+.chip.all-chip{border-color:var(--border2);}
+.chip.all-chip.sel{background:rgba(0,212,170,0.12);border-color:var(--accent);color:var(--accent);}
+
+/* STAT TILES */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:24px;}
+.stat-tile{background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:14px 16px;text-align:center;transition:border-color .2s;animation:fadeUp .35s ease both;}
+.stat-tile:hover{border-color:var(--border2);}
+.stat-val{font-family:var(--mono);font-size:24px;font-weight:700;line-height:1;margin-bottom:5px;}
+.stat-lbl{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+.green{color:var(--win);} .red{color:var(--loss);} .yellow{color:var(--warn);} .teal{color:var(--accent);} .blue{color:var(--accent2);}
+
+/* COMPARISON TABLE */
+.comp-table{width:100%;border-collapse:collapse;font-size:13px;}
+.comp-table th{font-family:var(--mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:8px 12px;border-bottom:1px solid var(--border);text-align:right;}
+.comp-table th:first-child{text-align:left;}
+.comp-table td{padding:9px 12px;border-bottom:1px solid var(--border);text-align:right;font-family:var(--mono);font-size:12px;}
+.comp-table td:first-child{text-align:left;}
+.comp-table tbody tr{cursor:pointer;transition:background .12s;}
+.comp-table tbody tr:hover td{background:rgba(0,212,170,0.04);}
+.comp-table tbody tr.sel td{background:rgba(0,212,170,0.09);}
+.badge{display:inline-block;padding:2px 7px;border-radius:3px;font-size:9px;font-weight:700;letter-spacing:1px;}
+.badge-best{background:var(--accent);color:#070a0f;}
+.badge-good{background:rgba(0,212,170,0.15);color:var(--accent);border:1px solid var(--accent);}
+.badge-warn{background:rgba(255,171,64,0.15);color:var(--warn);border:1px solid var(--warn);}
+.badge-bad{background:rgba(255,61,90,0.15);color:var(--loss);border:1px solid var(--loss);}
+
+canvas{display:block;width:100%;border-radius:4px;}
+
+/* HEATMAP */
+.heatmap{display:flex;flex-wrap:wrap;gap:3px;}
+.hcell{width:18px;height:18px;border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:7px;font-family:var(--mono);transition:transform .1s;cursor:default;}
+.hcell:hover{transform:scale(1.45);z-index:10;}
+.hcell.win{background:rgba(0,230,118,0.25);color:var(--win);}
+.hcell.loss{background:rgba(255,61,90,0.25);color:var(--loss);}
+
+/* STREAK BARS */
+.sbar-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.sbar-lbl{font-family:var(--mono);font-size:12px;width:38px;flex-shrink:0;color:var(--text);}
+.sbar-track{flex:1;height:20px;background:var(--bg3);border-radius:3px;overflow:hidden;}
+.sbar-fill{height:100%;border-radius:3px;display:flex;align-items:center;padding-left:8px;font-family:var(--mono);font-size:10px;color:#070a0f;font-weight:700;transition:width .6s cubic-bezier(.4,0,.2,1);}
+.sbar-cnt{font-family:var(--mono);font-size:12px;width:30px;text-align:right;flex-shrink:0;color:var(--muted);}
+
+/* RISK MATRIX */
+.risk-matrix{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;}
+.risk-card{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:14px;transition:border-color .2s;}
+.risk-card.active-step{border-color:var(--accent);}
+.risk-card h4{font-family:var(--mono);font-size:14px;margin-bottom:10px;}
+.rrow{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;font-family:var(--mono);}
+.rrow span:first-child{color:var(--muted);}
+
+/* ALERTS */
+.alert{padding:12px 16px;border-radius:6px;font-size:12px;margin-bottom:10px;font-family:var(--mono);line-height:1.7;}
+.alert-success{background:rgba(0,230,118,0.07);border-left:3px solid var(--win);}
+.alert-warn{background:rgba(255,171,64,0.07);border-left:3px solid var(--warn);}
+.alert-danger{background:rgba(255,61,90,0.07);border-left:3px solid var(--loss);}
+.alert-info{background:rgba(0,153,255,0.07);border-left:3px solid var(--accent2);}
+
+/* LAYOUT */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+section{padding:28px 0;border-bottom:1px solid var(--border);}
+
+/* STEP SELECTOR */
+.step-sel{display:flex;gap:8px;flex-wrap:wrap;}
+.step-btn{width:44px;height:44px;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:var(--muted);font-family:var(--mono);font-size:16px;font-weight:700;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;}
+.step-btn:hover{border-color:var(--accent);color:var(--accent);}
+.step-btn.active{background:rgba(0,212,170,0.12);border-color:var(--accent);color:var(--accent);}
+
+/* PBAR */
+.pbar-wrap{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;margin-top:4px;}
+.pbar{height:100%;border-radius:3px;transition:width .45s ease;}
+
+/* RISK PCT TABLE */
+.rpct-table{width:100%;border-collapse:collapse;font-size:12px;}
+.rpct-table th{font-family:var(--mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:7px 10px;border-bottom:1px solid var(--border);text-align:right;}
+.rpct-table th:first-child{text-align:left;}
+.rpct-table td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:right;font-family:var(--mono);}
+.rpct-table td:first-child{text-align:left;}
+.rpct-table tr:hover td{background:rgba(0,212,170,0.03);}
+.rpct-table tr.highlight td{background:rgba(0,212,170,0.07);}
+
+/* TOOLTIP */
+#tip{position:fixed;background:var(--bg2);border:1px solid var(--border2);border-radius:5px;padding:8px 12px;font-family:var(--mono);font-size:11px;color:var(--text);pointer-events:none;z-index:999;display:none;max-width:200px;line-height:1.7;}
+
+/* FOOTER */
+footer{padding:28px 0;border-top:1px solid var(--border);text-align:center;font-family:var(--mono);font-size:11px;color:var(--muted);line-height:2.2;}
+footer span{color:var(--accent);}
+
+@media(max-width:900px){.grid-2,.grid-3{grid-template-columns:1fr;}}
+@media(max-width:600px){.stat-grid{grid-template-columns:repeat(2,1fr);}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:var(--accent);}
+</style>
+</head>
+<body>
+<div id="tip"></div>
+
+<!-- ══ HEADER ══ -->
+<header>
+  <div class="wrap header-inner">
+    <div>
+      <div class="logo-title">◈ MARTINGALE ANALYZER</div>
+      <div class="logo-sub">Polymarket Backtesting Suite</div>
+    </div>
+    <div class="header-credits">
+      Built by <span>Alauddin Ahmed</span><br>
+      WhatsApp: <a href="https://wa.me/8801724501119">01724501119</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ══ SECTION 1: CONFIGURATION ══ -->
+<section>
+  <div class="sec-label">01 &mdash; Configuration</div>
+  <div class="grid-2" style="gap:20px;">
+
+    <!-- Left: Capital & Risk -->
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div style="font-size:13px;color:var(--accent);font-family:var(--mono);">⚙ Capital &amp; Risk Settings</div>
+        <!-- $ / % Toggle -->
+        <div class="toggle-row" style="margin-bottom:0;">
+          <span class="toggle-lbl on" id="lbl-usd">$ Fixed</span>
+          <label class="toggle">
+            <input type="checkbox" id="riskToggle" onchange="onRiskModeChange()">
+            <span class="tslider"></span>
+          </label>
+          <span class="toggle-lbl" id="lbl-pct">% of Capital</span>
+        </div>
+      </div>
+
+      <div class="input-row" style="grid-template-columns:1fr 1fr;margin-bottom:14px;">
+        <div class="input-group">
+          <label>💰 Total Capital ($)</label>
+          <input type="number" id="capital" value="1000" min="1" oninput="onCapitalChange()">
+        </div>
+        <div class="input-group" id="riskInputGroup">
+          <label id="riskLabel">🎯 Base Risk Per Trade ($)</label>
+          <input type="number" id="riskPerTrade" value="10" min="0.01" step="0.01" oninput="onRiskInputChange()">
+          <div id="riskHint" style="font-size:10px;color:var(--muted);margin-top:4px;">= 1.00% of capital</div>
+        </div>
+      </div>
+
+      <div class="input-row" style="grid-template-columns:1fr 1fr;margin-bottom:14px;">
+        <div class="input-group">
+          <label>📊 Payout Ratio (R:R)</label>
+          <input type="number" id="payoutRatio" value="1" min="0.1" step="0.1" oninput="onConfigChange()">
+          <div style="font-size:10px;color:var(--muted);margin-top:4px;">1 = 1:1 &nbsp;|&nbsp; 2 = 1:2 &nbsp;|&nbsp; 0.5 = 2:1</div>
+        </div>
+        <div class="input-group">
+          <label>📅 Period Label</label>
+          <input type="text" id="periodLabel" value="Jan 1 – Mar 6, 2026" placeholder="e.g. Q1 2026">
+        </div>
+      </div>
+
+      <div class="input-group" style="margin-bottom:0;">
+        <label>🎲 Active Martingale Steps</label>
+        <div class="step-sel" id="stepSelector">
+          <button class="step-btn" data-step="1" onclick="setStep(1)">1</button>
+          <button class="step-btn" data-step="2" onclick="setStep(2)">2</button>
+          <button class="step-btn" data-step="3" onclick="setStep(3)">3</button>
+          <button class="step-btn active" data-step="4" onclick="setStep(4)">4</button>
+          <button class="step-btn" data-step="5" onclick="setStep(5)">5</button>
+        </div>
+        <div id="stepSeqLabel" style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <!-- Right: Risk Ladder -->
+    <div class="card">
+      <div style="font-size:13px;color:var(--accent);font-family:var(--mono);margin-bottom:16px;">📈 Risk Ladder — Active Step</div>
+      <div id="riskLadder"></div>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+        <div id="capitalWarning"></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══ SECTION 2: DATA INPUT ══ -->
+<section>
+  <div class="sec-label">02 &mdash; Trade Data Input</div>
+
+  <div class="grid-2" style="gap:16px;">
+    <div>
+      <!-- View mode toggle -->
+      <div style="margin-bottom:12px;">
+        <div style="font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:2px;margin-bottom:8px;">SELECT VIEW MODE</div>
+        <div class="chip-row" id="modeChips">
+          <div class="chip all-chip sel" data-mode="all" onclick="switchInputMode('all')">All Data</div>
+          <div class="chip" data-mode="months" onclick="switchInputMode('months')">Monthly</div>
+          <div class="chip" data-mode="combined" onclick="switchInputMode('combined')">Combined Months</div>
+        </div>
+      </div>
+
+      <!-- All Data Panel -->
+      <div id="panel-all" class="month-panel active">
+        <div class="input-group">
+          <label>All Trades (W/L comma-separated)</label>
+          <textarea id="data-all" style="min-height:110px;">L,W,L,W,W,L,L,L,W,L,W,W,W,W,L,W,W,W,W,W,L,L,L,L,W,L,L,L,W,W,W,W,W,W,L,W,W,L,L,L,L,W,L,L,L,W,L,L,L,L,W,W,W,W,W,W,W,W,W,L,L,W,W,W,L,W,W,W,W,L,W,W,W,W,W,L,W,W,W,W,W,L,W,L,W,W,W,L,L,L,W,L,L,W,W,W,L,W,W,W,L,W,W,L,W,W,L,W,W,L,W,W,L,W,W,W,W,L,W,L,W,W,W,W,W,W,L,W,L,L,L,W,L,W,W,L,L,L,W,L,W,W,L,L,W,W,L,W,W,W,L,W,L,W</textarea>
+        </div>
+      </div>
+
+      <!-- Monthly Panel (single-tab view) -->
+      <div id="panel-months" class="month-panel" style="display:none;">
+        <div class="chip-row" id="singleMonthChips">
+          <div class="chip sel" data-m="jan" onclick="switchSingleMonth('jan')">Jan</div>
+          <div class="chip" data-m="feb" onclick="switchSingleMonth('feb')">Feb</div>
+          <div class="chip" data-m="mar" onclick="switchSingleMonth('mar')">Mar</div>
+          <div class="chip" data-m="apr" onclick="switchSingleMonth('apr')">Apr</div>
+          <div class="chip" data-m="may" onclick="switchSingleMonth('may')">May</div>
+          <div class="chip" data-m="jun" onclick="switchSingleMonth('jun')">Jun</div>
+          <div class="chip" data-m="jul" onclick="switchSingleMonth('jul')">Jul</div>
+          <div class="chip" data-m="aug" onclick="switchSingleMonth('aug')">Aug</div>
+          <div class="chip" data-m="sep" onclick="switchSingleMonth('sep')">Sep</div>
+          <div class="chip" data-m="oct" onclick="switchSingleMonth('oct')">Oct</div>
+          <div class="chip" data-m="nov" onclick="switchSingleMonth('nov')">Nov</div>
+          <div class="chip" data-m="dec" onclick="switchSingleMonth('dec')">Dec</div>
+          <div class="chip" data-m="custom" onclick="switchSingleMonth('custom')">Custom</div>
+        </div>
+        <div id="singleMonthArea"></div>
+      </div>
+
+      <!-- Combined Months Panel -->
+      <div id="panel-combined" class="month-panel" style="display:none;">
+        <div style="font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:1px;margin-bottom:8px;">SELECT MONTHS TO COMBINE (click multiple)</div>
+        <div class="chip-row" id="combinedChips">
+          <div class="chip" data-cm="jan" onclick="toggleCombined('jan')">Jan</div>
+          <div class="chip" data-cm="feb" onclick="toggleCombined('feb')">Feb</div>
+          <div class="chip" data-cm="mar" onclick="toggleCombined('mar')">Mar</div>
+          <div class="chip" data-cm="apr" onclick="toggleCombined('apr')">Apr</div>
+          <div class="chip" data-cm="may" onclick="toggleCombined('may')">May</div>
+          <div class="chip" data-cm="jun" onclick="toggleCombined('jun')">Jun</div>
+          <div class="chip" data-cm="jul" onclick="toggleCombined('jul')">Jul</div>
+          <div class="chip" data-cm="aug" onclick="toggleCombined('aug')">Aug</div>
+          <div class="chip" data-cm="sep" onclick="toggleCombined('sep')">Sep</div>
+          <div class="chip" data-cm="oct" onclick="toggleCombined('oct')">Oct</div>
+          <div class="chip" data-cm="nov" onclick="toggleCombined('nov')">Nov</div>
+          <div class="chip" data-cm="dec" onclick="toggleCombined('dec')">Dec</div>
+        </div>
+        <div id="combinedPreview" style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:6px;margin-bottom:10px;"></div>
+        <!-- hidden textareas for each month's data -->
+        <div id="monthTextareas" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"></div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap;">
+        <div id="parseStatus" style="font-family:var(--mono);font-size:11px;color:var(--muted);flex:1;"></div>
+        <button class="btn btn-primary" onclick="runAnalysis()">▶ ANALYZE</button>
+        <button class="btn btn-outline" onclick="clearAll()">✕ Clear</button>
+      </div>
+    </div>
+
+    <!-- Right: Format Guide -->
+    <div>
+      <div style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-bottom:8px;letter-spacing:2px;">FORMAT GUIDE</div>
+      <div class="card" style="font-family:var(--mono);font-size:11px;line-height:2.1;color:var(--muted);">
+        <div>✓ &nbsp;Use <span style="color:var(--win);">W</span> for Win, <span style="color:var(--loss);">L</span> for Loss</div>
+        <div>✓ &nbsp;Comma-separated: <span style="color:var(--text);">W,L,W,W,L,W</span></div>
+        <div>✓ &nbsp;Case insensitive — spaces ignored</div>
+        <div>✓ &nbsp;<b style="color:var(--text);">All Data</b> — paste full dataset at once</div>
+        <div>✓ &nbsp;<b style="color:var(--text);">Monthly</b> — enter &amp; view one month at a time</div>
+        <div>✓ &nbsp;<b style="color:var(--text);">Combined</b> — pick multiple months to merge &amp; analyze together</div>
+        <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
+          <div style="color:var(--accent);">📌 Default: Jan 1 – Mar 6, 2026</div>
+          <div>154 trades pre-loaded</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ SECTION 3: OVERVIEW ══ -->
+<section id="resultsSection" style="display:none;">
+  <div class="sec-label">03 &mdash; Overview Statistics</div>
+  <div class="stat-grid" id="statGrid"></div>
+  <div class="card">
+    <div style="font-size:11px;color:var(--accent);font-family:var(--mono);margin-bottom:12px;letter-spacing:2px;">TRADE HEATMAP &nbsp;— hover for trade details</div>
+    <div class="heatmap" id="heatmap"></div>
+  </div>
+</section>
+
+<!-- ══ SECTION 4: STREAK ANALYSIS ══ -->
+<section id="streakSection" style="display:none;">
+  <div class="sec-label">04 &mdash; Streak Analysis</div>
+  <div class="grid-2">
+    <div class="card">
+      <div style="font-size:11px;color:var(--accent);font-family:var(--mono);margin-bottom:14px;letter-spacing:2px;">CONSECUTIVE LOSS STREAKS</div>
+      <div id="lossStreakBars"></div>
+      <div id="bustRiskTable" style="margin-top:14px;"></div>
+    </div>
+    <div class="card">
+      <div style="font-size:11px;color:var(--accent);font-family:var(--mono);margin-bottom:14px;letter-spacing:2px;">CONSECUTIVE WIN STREAKS</div>
+      <div id="winStreakBars"></div>
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);font-family:var(--mono);font-size:11px;color:var(--muted);" id="streakSummary"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ SECTION 5: MARTINGALE COMPARISON ══ -->
+<section id="compSection" style="display:none;">
+  <div class="sec-label">05 &mdash; Martingale Strategy Comparison</div>
+  <div class="card" style="overflow-x:auto;">
+    <table class="comp-table" id="compTable"></table>
+  </div>
+  <div style="font-size:10px;color:var(--muted);font-family:var(--mono);margin-top:8px;">▲ Click a row to highlight its equity curve</div>
+</section>
+
+<!-- ══ SECTION 6: EQUITY CURVE ══ -->
+<section id="equitySection" style="display:none;">
+  <div class="sec-label">06 &mdash; Equity Curve</div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:2px;">VIEWING: <span id="equityLabel" style="color:var(--accent);"></span></div>
+        <div id="equityStats" style="font-family:var(--mono);font-size:12px;margin-top:4px;"></div>
+      </div>
+      <div class="step-sel" id="equityStepBtns"></div>
+    </div>
+    <canvas id="equityCanvas" height="220"></canvas>
+  </div>
+</section>
+
+<!-- ══ SECTION 7: RISK % COMPARISON ══ -->
+<section id="riskPctSection" style="display:none;">
+  <div class="sec-label">07 &mdash; Risk % Comparison</div>
+  <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:14px;">
+    How does your P&amp;L and drawdown scale across different base risk sizes? This helps you find the optimal risk % for your capital.
+  </div>
+  <div class="card" style="overflow-x:auto;">
+    <table class="rpct-table" id="riskPctTable"></table>
+  </div>
+  <div id="riskPctVerdict" style="margin-top:14px;"></div>
+</section>
+
+<!-- ══ SECTION 8: REAL MONEY RISK MATRIX ══ -->
+<section id="riskSection" style="display:none;">
+  <div class="sec-label">08 &mdash; Real Money Risk Matrix</div>
+  <div id="riskMatrixGrid" class="risk-matrix"></div>
+</section>
+
+<!-- ══ SECTION 9: MONTH COMPARISON ══ -->
+<section id="monthCompSection" style="display:none;">
+  <div class="sec-label">09 &mdash; Month-by-Month Comparison</div>
+  <div id="monthCompGrid" class="grid-3"></div>
+</section>
+
+<!-- ══ SECTION 10: VERDICT ══ -->
+<section id="verdictSection" style="display:none;">
+  <div class="sec-label">10 &mdash; Analysis Verdict</div>
+  <div class="grid-2">
+    <div id="verdictCard"></div>
+    <div id="recommendCard"></div>
+  </div>
+</section>
+
+</div><!-- /wrap -->
+
+<footer>
+  <div class="wrap">
+    <div>◈ Martingale Analyzer</div>
+    <div>Designed &amp; built by <span>Alauddin Ahmed</span> &nbsp;·&nbsp; Past performance does not guarantee future results. Trade responsibly.</div>
+  </div>
+</footer>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  CONSTANTS & STATE
+// ══════════════════════════════════════════════════════
+const COLORS={1:'#ff6b6b',2:'#ffa94d',3:'#ffe066',4:'#00d4aa',5:'#74c0fc'};
+const MONTH_NAMES={jan:'January',feb:'February',mar:'March',apr:'April',may:'May',jun:'June',jul:'July',aug:'August',sep:'September',oct:'October',nov:'November',dec:'December',custom:'Custom'};
+const ALL_MONTHS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+
+let riskMode='usd';        // 'usd' | 'pct'
+let activeStep=4;
+let inputMode='all';       // 'all' | 'months' | 'combined'
+let activeSingleMonth='jan';
+let combinedSelected=new Set();
+let lastResults=null;
+
+// ══════════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════════
+function parseTrades(raw){
+  if(!raw||!raw.trim())return[];
+  return raw.toUpperCase().replace(/\s/g,'').split(',').filter(t=>t==='W'||t==='L');
+}
+function getStreaks(trades,ch){
+  const s={};let c=0;
+  for(const t of trades){if(t===ch){c++;}else{if(c>0){s[c]=(s[c]||0)+1;}c=0;}}
+  if(c>0)s[c]=(s[c]||0)+1;
+  return s;
+}
+function maxStreak(s){const k=Object.keys(s).map(Number);return k.length?Math.max(...k):0;}
+function getRisk(){
+  const cap=parseFloat(document.getElementById('capital').value)||1000;
+  const raw=parseFloat(document.getElementById('riskPerTrade').value)||10;
+  if(riskMode==='pct') return cap*(raw/100);
+  return raw;
+}
+function getCapital(){return parseFloat(document.getElementById('capital').value)||1000;}
+function getPayout(){return parseFloat(document.getElementById('payoutRatio').value)||1;}
+
+function simulateMartingale(trades,nSteps,baseRisk,payout){
+  payout=payout||1;
+  let balance=0,step=0,busts=0,peak=0,maxDD=0;
+  const curve=[];
+  const seq=Array.from({length:nSteps+1},(_,i)=>Math.pow(2,i));
+  for(const t of trades){
+    const bet=Math.pow(2,step)*baseRisk;
+    if(t==='W'){balance+=bet*payout;step=0;}
+    else{
+      balance-=bet;
+      if(step<nSteps)step++;
+      else{busts++;step=0;}
+    }
+    peak=Math.max(peak,balance);
+    maxDD=Math.max(maxDD,peak-balance);
+    curve.push(+balance.toFixed(4));
+  }
+  const maxSeqLoss=seq.reduce((a,b)=>a+b,0)*baseRisk;
+  return{finalBalance:+balance.toFixed(4),maxDD:+maxDD.toFixed(4),busts,peak,curve,seq,maxSeqLoss,baseRisk};
+}
+
+function showTip(e,html){
+  const t=document.getElementById('tip');
+  t.innerHTML=html;t.style.display='block';
+  t.style.left=(e.clientX+14)+'px';t.style.top=(e.clientY-10)+'px';
+}
+function hideTip(){document.getElementById('tip').style.display='none';}
+
+// ══════════════════════════════════════════════════════
+//  RISK MODE TOGGLE ($ / %)
+// ══════════════════════════════════════════════════════
+function onRiskModeChange(){
+  const isPct=document.getElementById('riskToggle').checked;
+  riskMode=isPct?'pct':'usd';
+  const cap=getCapital();
+  const lUsd=document.getElementById('lbl-usd');
+  const lPct=document.getElementById('lbl-pct');
+  const rLabel=document.getElementById('riskLabel');
+  const inp=document.getElementById('riskPerTrade');
+
+  lUsd.classList.toggle('on',!isPct);
+  lPct.classList.toggle('on',isPct);
+
+  if(isPct){
+    // convert current $ value to %
+    const curDollar=parseFloat(inp.value)||10;
+    inp.value=(curDollar/cap*100).toFixed(2);
+    inp.step='0.1'; inp.min='0.01';
+    rLabel.textContent='🎯 Base Risk Per Trade (%)';
+  } else {
+    // convert current % to $
+    const curPct=parseFloat(inp.value)||1;
+    inp.value=(cap*curPct/100).toFixed(2);
+    inp.step='0.01'; inp.min='0.01';
+    rLabel.textContent='🎯 Base Risk Per Trade ($)';
+  }
+  updateRiskHint();
+  updateRiskLadder();
+  if(lastResults){lastResults.risk=getRisk();fullRefresh();}
+}
+
+function onCapitalChange(){
+  if(riskMode==='pct'){
+    // % stays the same, $ equivalent changes — just refresh
+  } else {
+    // $ stays the same, % hint changes
+  }
+  updateRiskHint();
+  updateRiskLadder();
+  if(lastResults){lastResults.capital=getCapital();lastResults.risk=getRisk();fullRefresh();}
+}
+
+function onRiskInputChange(){
+  updateRiskHint();
+  updateRiskLadder();
+  if(lastResults){lastResults.risk=getRisk();fullRefresh();}
+}
+
+function onConfigChange(){
+  updateRiskLadder();
+  if(lastResults){lastResults.payout=getPayout();fullRefresh();}
+}
+
+function updateRiskHint(){
+  const cap=getCapital();
+  const hint=document.getElementById('riskHint');
+  if(riskMode==='pct'){
+    const pct=parseFloat(document.getElementById('riskPerTrade').value)||1;
+    const dollar=(cap*pct/100);
+    hint.textContent=`= $${dollar.toFixed(2)} on $${cap.toLocaleString()} capital`;
+  } else {
+    const dollar=parseFloat(document.getElementById('riskPerTrade').value)||10;
+    const pct=(dollar/cap*100);
+    hint.textContent=`= ${pct.toFixed(2)}% of capital`;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  RISK LADDER
+// ══════════════════════════════════════════════════════
+function updateRiskLadder(){
+  const cap=getCapital();
+  const risk=getRisk();
+  const n=activeStep;
+  const seq=Array.from({length:n+1},(_,i)=>Math.pow(2,i));
+  const totalRisk=seq.reduce((a,b)=>a+b,0)*risk;
+  const capPct=(totalRisk/cap*100).toFixed(1);
+
+  let html='';
+  seq.forEach((mult,i)=>{
+    const d=(mult*risk).toFixed(2);
+    const p=(mult*risk/cap*100).toFixed(2);
+    const w=Math.min(100,mult/seq[seq.length-1]*100);
+    html+=`<div style="margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+        <span style="font-family:var(--mono);font-size:11px;color:var(--muted);">Step ${i+1} &nbsp;×${mult}</span>
+        <span style="font-family:var(--mono);font-size:12px;color:${i===seq.length-1?'var(--warn)':'var(--text)'};">$${d} <span style="color:var(--muted);">(${p}%)</span></span>
+      </div>
+      <div class="pbar-wrap"><div class="pbar" style="width:${w}%;background:${COLORS[n]};opacity:${0.35+0.65*(i/seq.length)};"></div></div>
+    </div>`;
+  });
+  html+=`<div style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px;font-family:var(--mono);font-size:11px;color:var(--muted);">
+    Max sequence risk: <span style="color:var(--warn);">$${totalRisk.toFixed(2)}</span> &nbsp;(${capPct}% of capital)
+  </div>`;
+  document.getElementById('riskLadder').innerHTML=html;
+
+  const warn=document.getElementById('capitalWarning');
+  const pctNum=parseFloat(capPct);
+  if(pctNum>50){
+    warn.innerHTML=`<div class="alert alert-danger">⚠ Max sequence loss ($${totalRisk.toFixed(2)}) exceeds 50% of capital. Reduce base risk.</div>`;
+  } else if(pctNum>20){
+    warn.innerHTML=`<div class="alert alert-warn">⚡ Max sequence loss is ${capPct}% of capital. Consider increasing capital buffer.</div>`;
+  } else {
+    warn.innerHTML=`<div class="alert alert-success">✓ Capital is well-sized. Max sequence = ${capPct}% of capital.</div>`;
+  }
+
+  document.getElementById('stepSeqLabel').textContent='Bet sequence: '+seq.join(' → ')+' (×base risk)';
+}
+
+// ══════════════════════════════════════════════════════
+//  STEP SELECTOR
+// ══════════════════════════════════════════════════════
+function setStep(n){
+  activeStep=n;
+  document.querySelectorAll('.step-btn').forEach(b=>b.classList.toggle('active',+b.dataset.step===n));
+  updateRiskLadder();
+  if(lastResults){drawEquityCurve(n);updateRiskMatrix();updateCompTable();renderRiskPctSection();}
+}
+
+// ══════════════════════════════════════════════════════
+//  INPUT MODE SWITCHING
+// ══════════════════════════════════════════════════════
+function switchInputMode(mode){
+  inputMode=mode;
+  document.querySelectorAll('#modeChips .chip').forEach(c=>c.classList.toggle('sel',c.dataset.mode===mode));
+  document.getElementById('panel-all').style.display=mode==='all'?'block':'none';
+  document.getElementById('panel-months').style.display=mode==='months'?'block':'none';
+  document.getElementById('panel-combined').style.display=mode==='combined'?'block':'none';
+  if(mode==='combined') buildCombinedTextareas();
+}
+
+// Single month view
+function switchSingleMonth(m){
+  activeSingleMonth=m;
+  document.querySelectorAll('#singleMonthChips .chip').forEach(c=>c.classList.toggle('sel',c.dataset.m===m));
+  buildSingleMonthArea();
+}
+function buildSingleMonthArea(){
+  const m=activeSingleMonth;
+  const label=m==='custom'?'Custom Period':'Month: '+MONTH_NAMES[m];
+  document.getElementById('singleMonthArea').innerHTML=`
+    ${m==='custom'?'<div class="input-group"><label>Period Label</label><input type="text" id="customLabel" placeholder="e.g. Q2 2026"></div>':''}
+    <div class="input-group">
+      <label>${label} Trades</label>
+      <textarea id="data-${m}" style="min-height:88px;" placeholder="W,L,W,W,L..."></textarea>
+    </div>`;
+}
+
+// Combined months
+function toggleCombined(m){
+  if(combinedSelected.has(m))combinedSelected.delete(m);
+  else combinedSelected.add(m);
+  document.querySelectorAll('#combinedChips .chip').forEach(c=>c.classList.toggle('sel',combinedSelected.has(c.dataset.cm)));
+  updateCombinedPreview();
+}
+function updateCombinedPreview(){
+  const sel=[...combinedSelected];
+  document.getElementById('combinedPreview').textContent=
+    sel.length===0?'No months selected — select above to combine.'
+    :`Combining: ${sel.map(m=>MONTH_NAMES[m]).join(' + ')}`;
+}
+function buildCombinedTextareas(){
+  const all=ALL_MONTHS;
+  document.getElementById('monthTextareas').innerHTML=all.map(m=>`
+    <div class="input-group">
+      <label style="display:flex;align-items:center;gap:6px;">
+        <span style="width:8px;height:8px;border-radius:50%;background:${combinedSelected.has(m)?'var(--accent2)':'var(--border2)'};display:inline-block;"></span>
+        ${MONTH_NAMES[m]}
+      </label>
+      <textarea id="cm-${m}" style="min-height:56px;" placeholder="W,L,W..."></textarea>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════
+//  GET ACTIVE TRADES
+// ══════════════════════════════════════════════════════
+function getActiveTrades(){
+  if(inputMode==='all'){
+    return parseTrades(document.getElementById('data-all').value);
+  }
+  if(inputMode==='months'){
+    const el=document.getElementById('data-'+activeSingleMonth);
+    return el?parseTrades(el.value):[];
+  }
+  if(inputMode==='combined'){
+    let all=[];
+    [...combinedSelected].sort((a,b)=>ALL_MONTHS.indexOf(a)-ALL_MONTHS.indexOf(b)).forEach(m=>{
+      const el=document.getElementById('cm-'+m);
+      if(el)all=all.concat(parseTrades(el.value));
+    });
+    return all;
+  }
+  return[];
+}
+
+function getMonthDataMap(){
+  const map={};
+  ALL_MONTHS.forEach(m=>{
+    let el=document.getElementById('cm-'+m)||document.getElementById('data-'+m);
+    if(!el&&inputMode==='months'){el=document.getElementById('data-'+m);}
+    if(el){const t=parseTrades(el.value);if(t.length)map[m]=t;}
+  });
+  return map;
+}
+
+// ══════════════════════════════════════════════════════
+//  RUN ANALYSIS
+// ══════════════════════════════════════════════════════
+function runAnalysis(){
+  const allTrades=getActiveTrades();
+  if(allTrades.length<2){alert('Please enter at least 2 trades.');return;}
+
+  const capital=getCapital();
+  const risk=getRisk();
+  const payout=getPayout();
+
+  const wins=allTrades.filter(t=>t==='W').length;
+  const losses=allTrades.filter(t=>t==='L').length;
+  const winRate=wins/allTrades.length;
+  const lossStreaks=getStreaks(allTrades,'L');
+  const winStreaks=getStreaks(allTrades,'W');
+  const maxConsecL=maxStreak(lossStreaks);
+
+  const results={};
+  for(let n=1;n<=5;n++) results[n]=simulateMartingale(allTrades,n,risk,payout);
+
+  const monthData=inputMode==='combined'?{}:getMonthDataMap();
+
+  lastResults={allTrades,wins,losses,winRate,lossStreaks,winStreaks,maxConsecL,results,capital,risk,payout,monthData};
+
+  ['resultsSection','streakSection','compSection','equitySection','riskPctSection','riskSection','verdictSection'].forEach(id=>{
+    document.getElementById(id).style.display='block';
+  });
+
+  renderOverview();renderHeatmap();renderStreaks();
+  updateCompTable();drawEquityCurve(activeStep);
+  renderRiskPctSection();updateRiskMatrix();
+  renderMonthComparison();renderVerdict();
+
+  document.getElementById('resultsSection').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function fullRefresh(){
+  if(!lastResults)return;
+  const{allTrades,payout}=lastResults;
+  const capital=getCapital(),risk=getRisk();
+  const results={};
+  for(let n=1;n<=5;n++) results[n]=simulateMartingale(allTrades,n,risk,payout);
+  lastResults={...lastResults,capital,risk,results};
+  renderOverview();updateCompTable();drawEquityCurve(activeStep);
+  renderRiskPctSection();updateRiskMatrix();renderVerdict();
+}
+
+// ══════════════════════════════════════════════════════
+//  OVERVIEW STATS
+// ══════════════════════════════════════════════════════
+function renderOverview(){
+  const{allTrades,wins,losses,winRate,maxConsecL,results,capital}=lastResults;
+  const active=results[activeStep];
+  const pnl$=active.finalBalance.toFixed(2);
+  const roi=(active.finalBalance/capital*100).toFixed(1);
+  const expectancy=((winRate*active.baseRisk*getPayout())-((1-winRate)*active.baseRisk)).toFixed(4);
+
+  const stats=[
+    {val:allTrades.length,lbl:'Total Trades',cls:'teal'},
+    {val:(winRate*100).toFixed(1)+'%',lbl:'Win Rate',cls:'green'},
+    {val:wins,lbl:'Wins',cls:'green'},
+    {val:losses,lbl:'Losses',cls:'red'},
+    {val:maxConsecL,lbl:'Max Consec Loss',cls:'yellow'},
+    {val:maxStreak(lastResults.winStreaks),lbl:'Max Consec Win',cls:'green'},
+    {val:(active.finalBalance>=0?'+':'')+'$'+pnl$,lbl:`P&L (${activeStep}-Step)`,cls:active.finalBalance>=0?'green':'red'},
+    {val:(roi>=0?'+':'')+roi+'%',lbl:'ROI on Capital',cls:active.finalBalance>=0?'green':'red'},
+    {val:active.busts,lbl:'Bust Events',cls:active.busts===0?'green':'red'},
+    {val:'$'+active.maxDD.toFixed(2),lbl:'Max Drawdown',cls:'yellow'},
+    {val:(expectancy>=0?'+':'')+expectancy,lbl:'Expectancy/Trade',cls:expectancy>=0?'green':'red'},
+  ];
+  document.getElementById('statGrid').innerHTML=stats.map((s,i)=>
+    `<div class="stat-tile" style="animation-delay:${i*0.03}s">
+      <div class="stat-val ${s.cls}">${s.val}</div>
+      <div class="stat-lbl">${s.lbl}</div>
+    </div>`
+  ).join('');
+}
+
+// ══════════════════════════════════════════════════════
+//  HEATMAP
+// ══════════════════════════════════════════════════════
+function renderHeatmap(){
+  const{allTrades}=lastResults;
+  document.getElementById('heatmap').innerHTML=allTrades.map((t,i)=>
+    `<div class="hcell ${t==='W'?'win':'loss'}"
+      onmouseenter="showTip(event,'Trade #${i+1}<br>${t==='W'?'<span style=color:var(--win)>WIN</span>':'<span style=color:var(--loss)>LOSS</span>'}')"
+      onmouseleave="hideTip()">${t}</div>`
+  ).join('');
+}
+
+// ══════════════════════════════════════════════════════
+//  STREAKS
+// ══════════════════════════════════════════════════════
+function renderStreaks(){
+  const{lossStreaks,winStreaks,maxConsecL,allTrades}=lastResults;
+
+  function bars(streaks,color,id){
+    const mx=Math.max(...Object.values(streaks),1);
+    document.getElementById(id).innerHTML=Object.keys(streaks).map(Number).sort((a,b)=>a-b).map(k=>
+      `<div class="sbar-row">
+        <div class="sbar-lbl">${k}×</div>
+        <div class="sbar-track"><div class="sbar-fill" style="width:${streaks[k]/mx*100}%;background:${color};">${streaks[k]}x</div></div>
+        <div class="sbar-cnt">${streaks[k]}</div>
+      </div>`
+    ).join('');
+  }
+  bars(lossStreaks,'var(--loss)','lossStreakBars');
+  bars(winStreaks,'var(--win)','winStreakBars');
+
+  let html='<div style="font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:2px;margin-bottom:8px;">BUST TRIGGER RISK PER STEP</div>';
+  for(let n=1;n<=5;n++){
+    const trigger=n+1;
+    const cnt=Object.entries(lossStreaks).filter(([k])=>+k>=trigger).reduce((s,[,v])=>s+v,0);
+    html+=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <span style="font-family:var(--mono);font-size:11px;color:${COLORS[n]};">${n}-Step (needs ${trigger}+L)</span>
+      <span class="badge ${cnt===0?'badge-good':'badge-bad'}">${cnt===0?'0 BUSTS':cnt+' BUST'+(cnt>1?'S':'')}</span>
+    </div>`;
+  }
+  document.getElementById('bustRiskTable').innerHTML=html;
+
+  const totalL=Object.values(lossStreaks).reduce((s,v)=>s+v,0);
+  const avgL=(Object.entries(lossStreaks).reduce((s,[k,v])=>s+(+k*v),0)/totalL).toFixed(2);
+  document.getElementById('streakSummary').innerHTML=
+    `Avg loss streak: <span style="color:var(--warn);">${avgL}</span> &nbsp;·&nbsp; Max: <span style="color:var(--loss);">${maxConsecL}</span><br>
+    Longest win streak: <span style="color:var(--win);">${maxStreak(winStreaks)}</span>`;
+}
+
+// ══════════════════════════════════════════════════════
+//  COMPARISON TABLE
+// ══════════════════════════════════════════════════════
+function chooseBest(){
+  if(!lastResults)return 4;
+  const{results,maxConsecL}=lastResults;
+  for(let n=1;n<=5;n++){if(results[n].busts===0&&results[n].finalBalance>0)return n;}
+  return 4;
+}
+
+function updateCompTable(){
+  if(!lastResults)return;
+  const{results,capital}=lastResults;
+  const best=chooseBest();
+
+  let html=`<thead><tr>
+    <th style="text-align:left;">Strategy</th>
+    <th>Sequence</th>
+    <th>Net P&L</th>
+    <th>ROI</th>
+    <th>Max Drawdown</th>
+    <th>Bust Events</th>
+    <th>Max Seq Loss</th>
+    <th>Rec. Bankroll ×5</th>
+    <th>Rating</th>
+  </tr></thead><tbody>`;
+
+  for(let n=1;n<=5;n++){
+    const r=results[n];
+    const roi=(r.finalBalance/capital*100).toFixed(1);
+    const isBest=n===best,isAct=n===activeStep;
+    let rat,rb;
+    if(isBest){rat='OPTIMAL';rb='badge-best';}
+    else if(r.busts===0&&r.finalBalance>0){rat='GOOD';rb='badge-good';}
+    else if(r.busts>0&&r.finalBalance>0){rat='RISKY';rb='badge-warn';}
+    else{rat='AVOID';rb='badge-bad';}
+
+    html+=`<tr onclick="setStep(${n})" id="crow${n}" class="${isAct?'sel':''}">
+      <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${COLORS[n]};margin-right:8px;"></span>
+        <strong style="color:${isAct?COLORS[n]:'inherit'}">${n}-Step</strong>
+        ${isBest?'<span class="badge badge-best" style="margin-left:6px;">BEST</span>':''}</td>
+      <td style="color:var(--muted);font-size:11px;">[${r.seq.join(',')}]</td>
+      <td style="color:${r.finalBalance>=0?'var(--win)':'var(--loss)'};font-weight:700;">${r.finalBalance>=0?'+':''}$${r.finalBalance.toFixed(2)}</td>
+      <td style="color:${roi>=0?'var(--win)':'var(--loss)'};">${roi>=0?'+':''}${roi}%</td>
+      <td style="color:var(--warn);">$${r.maxDD.toFixed(2)}</td>
+      <td style="color:${r.busts===0?'var(--win)':'var(--loss)'};">${r.busts}</td>
+      <td>$${r.maxSeqLoss.toFixed(2)}</td>
+      <td style="color:var(--muted);">$${(r.maxSeqLoss*5).toFixed(0)}</td>
+      <td><span class="badge ${rb}">${rat}</span></td>
+    </tr>`;
+  }
+  document.getElementById('compTable').innerHTML=html+'</tbody>';
+}
+
+// ══════════════════════════════════════════════════════
+//  EQUITY CURVE
+// ══════════════════════════════════════════════════════
+function drawEquityCurve(n){
+  activeStep=n;
+  document.querySelectorAll('.step-btn').forEach(b=>b.classList.toggle('active',+b.dataset.step===n));
+
+  let btns='';
+  for(let i=1;i<=5;i++)
+    btns+=`<button class="step-btn${i===n?' active':''}" data-step="${i}" onclick="drawEquityCurve(${i})" style="${i===n?'border-color:'+COLORS[i]+';':''}">${i}</button>`;
+  document.getElementById('equityStepBtns').innerHTML=btns;
+
+  const{results,capital}=lastResults;
+  const r=results[n];
+  document.getElementById('equityLabel').textContent=`${n}-Step [${r.seq.join('→')}]`;
+  document.getElementById('equityStats').innerHTML=
+    `Net P&L: <span style="color:${r.finalBalance>=0?'var(--win)':'var(--loss)'};">${r.finalBalance>=0?'+':''}$${r.finalBalance.toFixed(2)}</span>
+     &nbsp;·&nbsp; Max DD: <span style="color:var(--warn);">$${r.maxDD.toFixed(2)}</span>
+     &nbsp;·&nbsp; Busts: <span style="color:${r.busts===0?'var(--win)':'var(--loss)'};">${r.busts}</span>
+     &nbsp;·&nbsp; ROI: <span style="color:${r.finalBalance>=0?'var(--win)':'var(--loss)'};">${(r.finalBalance/capital*100).toFixed(1)}%</span>`;
+
+  const canvas=document.getElementById('equityCanvas');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.offsetWidth||1000, H=220;
+  canvas.width=W; canvas.height=H;
+  const pad={top:20,right:20,bottom:32,left:60};
+  const pw=W-pad.left-pad.right, ph=H-pad.top-pad.bottom;
+  const curve=r.curve;
+  const mn=Math.min(...curve,0), mx=Math.max(...curve,0.001);
+  const rng=mx-mn||1;
+  const tx=i=>pad.left+(i/(curve.length-1))*pw;
+  const ty=v=>pad.top+(1-(v-mn)/rng)*ph;
+
+  ctx.clearRect(0,0,W,H);
+
+  // grid lines
+  for(let i=0;i<=4;i++){
+    const y=pad.top+(i/4)*ph;
+    ctx.strokeStyle='#1e2a38'; ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(W-pad.right,y);ctx.stroke();
+    const val=(mn+(1-i/4)*rng);
+    ctx.fillStyle='#566878'; ctx.font='10px Share Tech Mono'; ctx.textAlign='right';
+    ctx.fillText((val>=0?'+':'')+'$'+val.toFixed(1), pad.left-6, y+3);
+  }
+
+  // zero line
+  ctx.strokeStyle='#2a3a4a'; ctx.lineWidth=1.5; ctx.setLineDash([5,4]);
+  ctx.beginPath();ctx.moveTo(pad.left,ty(0));ctx.lineTo(W-pad.right,ty(0));ctx.stroke();
+  ctx.setLineDash([]);
+
+  // area
+  const grad=ctx.createLinearGradient(0,pad.top,0,H-pad.bottom);
+  grad.addColorStop(0,COLORS[n]+'55'); grad.addColorStop(1,COLORS[n]+'05');
+  ctx.beginPath();ctx.moveTo(tx(0),ty(0));
+  curve.forEach((v,i)=>ctx.lineTo(tx(i),ty(v)));
+  ctx.lineTo(tx(curve.length-1),ty(0));ctx.closePath();
+  ctx.fillStyle=grad; ctx.fill();
+
+  // line
+  ctx.strokeStyle=COLORS[n]; ctx.lineWidth=2;
+  ctx.beginPath();
+  curve.forEach((v,i)=>i===0?ctx.moveTo(tx(i),ty(v)):ctx.lineTo(tx(i),ty(v)));
+  ctx.stroke();
+
+  // x labels
+  ctx.fillStyle='#566878'; ctx.font='10px Share Tech Mono'; ctx.textAlign='center';
+  for(let i=0;i<=6;i++){
+    const idx=Math.round(i*(curve.length-1)/6);
+    ctx.fillText('#'+idx,tx(idx),H-pad.bottom+15);
+  }
+
+  document.querySelectorAll('.comp-table tbody tr').forEach((row,i)=>row.classList.toggle('sel',i+1===n));
+  updateRiskMatrix();
+}
+
+// ══════════════════════════════════════════════════════
+//  RISK % COMPARISON SECTION
+// ══════════════════════════════════════════════════════
+function renderRiskPctSection(){
+  if(!lastResults)return;
+  const{allTrades,capital,maxConsecL}=lastResults;
+  const payout=getPayout();
+  const best=chooseBest();
+
+  // Risk levels to compare: 0.5%, 1%, 1.5%, 2%, 3%, 4%, 5%, current
+  const levels=[0.5,1,1.5,2,3,4,5];
+  const curPct=(getRisk()/capital*100);
+  if(!levels.find(l=>Math.abs(l-curPct)<0.01)) levels.push(curPct);
+  levels.sort((a,b)=>a-b);
+
+  let html=`<thead><tr>
+    <th style="text-align:left;">Risk %</th>
+    <th>Base Bet ($)</th>
+    <th>${best}-Step P&L</th>
+    <th>ROI</th>
+    <th>Max Drawdown</th>
+    <th>Max Seq Loss</th>
+    <th>Seq Loss % Cap</th>
+    <th>Bankroll Needed</th>
+    <th>Safe?</th>
+  </tr></thead><tbody>`;
+
+  const verdicts=[];
+  levels.forEach(pct=>{
+    const r=pct*capital/100;
+    const sim=simulateMartingale(allTrades,best,r,payout);
+    const roi=(sim.finalBalance/capital*100).toFixed(1);
+    const seqPct=(sim.maxSeqLoss/capital*100).toFixed(1);
+    const bankroll=(sim.maxSeqLoss*5).toFixed(0);
+    const isCur=Math.abs(pct-curPct)<0.01;
+    const safe=sim.maxSeqLoss<=capital*0.3;
+    verdicts.push({pct,roi:parseFloat(roi),maxDD:sim.maxDD,seqPct:parseFloat(seqPct),finalBalance:sim.finalBalance,safe});
+    html+=`<tr class="${isCur?'highlight':''}">
+      <td style="color:${isCur?'var(--accent)':'inherit'};font-weight:${isCur?700:400};">${pct}%${isCur?' ◀ current':''}</td>
+      <td>$${r.toFixed(2)}</td>
+      <td style="color:${sim.finalBalance>=0?'var(--win)':'var(--loss)'};font-weight:700;">${sim.finalBalance>=0?'+':''}$${sim.finalBalance.toFixed(2)}</td>
+      <td style="color:${roi>=0?'var(--win)':'var(--loss)'};">${roi>=0?'+':''}${roi}%</td>
+      <td style="color:var(--warn);">$${sim.maxDD.toFixed(2)}</td>
+      <td>$${sim.maxSeqLoss.toFixed(2)}</td>
+      <td style="color:${parseFloat(seqPct)>30?'var(--loss)':parseFloat(seqPct)>15?'var(--warn)':'var(--win)'};">${seqPct}%</td>
+      <td>$${bankroll}</td>
+      <td><span class="badge ${safe?'badge-good':'badge-bad'}">${safe?'SAFE':'HIGH RISK'}</span></td>
+    </tr>`;
+  });
+  html+='</tbody>';
+  document.getElementById('riskPctTable').innerHTML=html;
+
+  // Find sweet spot: safe, highest ROI
+  const safeOnes=verdicts.filter(v=>v.safe&&v.finalBalance>0);
+  const sweetSpot=safeOnes.length?safeOnes.reduce((a,b)=>b.roi>a.roi?b:a):null;
+  let vHtml='';
+  if(sweetSpot){
+    vHtml=`<div class="alert alert-success">
+      🎯 <strong>Sweet Spot:</strong> <span style="color:var(--accent);">${sweetSpot.pct}% risk per trade</span> gives the best ROI while keeping max sequence loss under 30% of capital.<br>
+      At ${sweetSpot.pct}% → Base bet: <strong>$${(sweetSpot.pct*capital/100).toFixed(2)}</strong> &nbsp;·&nbsp; Est. ROI: <strong>+${sweetSpot.roi}%</strong> &nbsp;·&nbsp; Max seq loss: <strong>${sweetSpot.seqPct}% of capital</strong>
+    </div>`;
+  }
+  if(curPct>3){
+    vHtml+=`<div class="alert alert-warn">⚡ Your current risk (${curPct.toFixed(2)}%) is on the aggressive side. Consider if you can handle the required bankroll of $${(getRisk()*(Math.pow(2,best+1)-1)*5).toFixed(0)}.</div>`;
+  }
+  document.getElementById('riskPctVerdict').innerHTML=vHtml;
+}
+
+// ══════════════════════════════════════════════════════
+//  RISK MATRIX
+// ══════════════════════════════════════════════════════
+function updateRiskMatrix(){
+  if(!lastResults)return;
+  const{results,capital}=lastResults;
+  let html='';
+  for(let n=1;n<=5;n++){
+    const r=results[n];
+    const isAct=n===activeStep;
+    html+=`<div class="risk-card ${isAct?'active-step':''}">
+      <h4 style="color:${COLORS[n]};">${n}-Step Martingale</h4>
+      ${r.seq.map((mult,i)=>`<div class="rrow"><span>Step ${i+1} bet</span><span>$${(mult*r.baseRisk).toFixed(2)} ×${mult}</span></div>`).join('')}
+      <div style="border-top:1px solid var(--border);margin:8px 0;"></div>
+      <div class="rrow"><span>Max seq risk</span><span style="color:var(--warn);">$${r.maxSeqLoss.toFixed(2)}</span></div>
+      <div class="rrow"><span>Risk/capital</span><span style="color:${r.maxSeqLoss/capital>0.2?'var(--loss)':'var(--win)'};">${(r.maxSeqLoss/capital*100).toFixed(1)}%</span></div>
+      <div class="rrow"><span>Rec. bankroll</span><span>$${(r.maxSeqLoss*5).toFixed(0)}</span></div>
+      <div class="rrow"><span>Net P&L</span><span style="color:${r.finalBalance>=0?'var(--win)':'var(--loss)'};">${r.finalBalance>=0?'+':''}$${r.finalBalance.toFixed(2)}</span></div>
+      <div class="rrow"><span>Bust events</span><span style="color:${r.busts===0?'var(--win)':'var(--loss)'};">${r.busts}</span></div>
+    </div>`;
+  }
+  document.getElementById('riskMatrixGrid').innerHTML=html;
+}
+
+// ══════════════════════════════════════════════════════
+//  MONTH COMPARISON
+// ══════════════════════════════════════════════════════
+function renderMonthComparison(){
+  const{monthData}=lastResults;
+  const months=Object.keys(monthData);
+  if(months.length<2){document.getElementById('monthCompSection').style.display='none';return;}
+  document.getElementById('monthCompSection').style.display='block';
+  const payout=getPayout(), risk=getRisk(), best=chooseBest();
+  let html='';
+  months.forEach(m=>{
+    const trades=monthData[m];
+    const wins=trades.filter(t=>t==='W').length;
+    const wr=(wins/trades.length*100).toFixed(1);
+    const rb=simulateMartingale(trades,best,risk,payout);
+    html+=`<div class="card">
+      <div style="font-family:var(--mono);font-size:14px;color:var(--accent);margin-bottom:10px;">${MONTH_NAMES[m]||m}</div>
+      <div class="rrow"><span>Trades</span><span>${trades.length}</span></div>
+      <div class="rrow"><span>Win Rate</span><span style="color:var(--win);">${wr}%</span></div>
+      <div class="rrow"><span>${best}-Step P&L</span><span style="color:${rb.finalBalance>=0?'var(--win)':'var(--loss)'};">${rb.finalBalance>=0?'+':''}$${rb.finalBalance.toFixed(2)}</span></div>
+      <div class="rrow"><span>Busts</span><span style="color:${rb.busts===0?'var(--win)':'var(--loss)'};">${rb.busts}</span></div>
+    </div>`;
+  });
+  document.getElementById('monthCompGrid').innerHTML=html;
+}
+
+// ══════════════════════════════════════════════════════
+//  VERDICT
+// ══════════════════════════════════════════════════════
+function renderVerdict(){
+  const{winRate,maxConsecL,results,capital,allTrades}=lastResults;
+  const best=chooseBest();
+  const r=results[best];
+  const wrPct=(winRate*100).toFixed(1);
+  const roi=(r.finalBalance/capital*100).toFixed(1);
+
+  let wrAlert='';
+  if(winRate>=0.65) wrAlert=`<div class="alert alert-success">🔥 Excellent win rate (${wrPct}%). Very strong edge for martingale.</div>`;
+  else if(winRate>=0.55) wrAlert=`<div class="alert alert-success">✓ Good win rate (${wrPct}%). Solid edge.</div>`;
+  else if(winRate>=0.50) wrAlert=`<div class="alert alert-warn">⚡ Borderline win rate (${wrPct}%). Martingale is riskier here.</div>`;
+  else wrAlert=`<div class="alert alert-danger">⚠ Win rate below 50% (${wrPct}%). Martingale NOT recommended.</div>`;
+
+  document.getElementById('verdictCard').innerHTML=`<div class="card accent-border">
+    <div style="font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:3px;margin-bottom:10px;">✦ OPTIMAL STRATEGY</div>
+    <div style="font-size:30px;font-weight:900;color:${COLORS[best]};font-family:var(--mono);margin-bottom:6px;">${best}-STEP MARTINGALE</div>
+    <div style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:14px;">Sequence: [${r.seq.join(' → ')}]</div>
+    ${wrAlert}
+    <div style="font-family:var(--mono);font-size:12px;line-height:2.3;margin-top:8px;">
+      <div>📈 Net P&L: <span style="color:var(--win);">${r.finalBalance>=0?'+':''}$${r.finalBalance.toFixed(2)}</span> over ${allTrades.length} trades</div>
+      <div>💹 ROI: <span style="color:var(--win);">${roi>=0?'+':''}${roi}%</span> on capital</div>
+      <div>🛡 Bust events: <span style="color:${r.busts===0?'var(--win)':'var(--loss)'};">${r.busts}</span></div>
+      <div>📉 Max drawdown: <span style="color:var(--warn);">$${r.maxDD.toFixed(2)}</span></div>
+      <div>🏦 Rec. bankroll: <span style="color:var(--accent);">$${(r.maxSeqLoss*5).toFixed(0)}</span></div>
+      <div>⚡ Max consec losses: <span style="color:var(--warn);">${maxConsecL}</span></div>
+    </div>
+  </div>`;
+
+  const others=[];
+  for(let n=1;n<=5;n++){
+    if(n===best)continue;
+    const rn=results[n];
+    let reason='';
+    if(rn.busts>0&&n<best) reason=`${rn.busts} bust(s) — doesn't cover ${maxConsecL}L streak`;
+    else if(n>best&&rn.finalBalance===r.finalBalance) reason=`Same P&L but requires $${(rn.maxSeqLoss*5).toFixed(0)} bankroll (wasteful)`;
+    else if(rn.finalBalance<r.finalBalance) reason=`Lower P&L ($${rn.finalBalance.toFixed(2)} vs $${r.finalBalance.toFixed(2)})`;
+    else reason='Sub-optimal for this dataset';
+    others.push(`<div style="margin-bottom:8px;font-size:12px;font-family:var(--mono);">
+      <span style="color:${COLORS[n]};">${n}-Step:</span> <span style="color:var(--muted);">${reason}</span>
+    </div>`);
+  }
+
+  const futWarn=maxConsecL>=best?`<div class="alert alert-warn">⚡ Max streak hit ${maxConsecL}L — if a ${best+1}L appears, upgrade to ${best+1}-Step immediately.</div>`:'';
+
+  document.getElementById('recommendCard').innerHTML=`<div class="card">
+    <div style="font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:3px;margin-bottom:14px;">WHY NOT OTHERS?</div>
+    ${others.join('')}
+    ${futWarn}
+    <div class="alert alert-info" style="margin-top:12px;">
+      💡 Re-run this analysis monthly to ensure your step count stays optimal as more data comes in.
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════════════════
+//  CLEAR
+// ══════════════════════════════════════════════════════
+function clearAll(){
+  document.getElementById('data-all').value='';
+  ALL_MONTHS.forEach(m=>{
+    const e=document.getElementById('data-'+m)||document.getElementById('cm-'+m);
+    if(e)e.value='';
+  });
+  ['resultsSection','streakSection','compSection','equitySection','riskPctSection','riskSection','monthCompSection','verdictSection']
+    .forEach(id=>document.getElementById(id).style.display='none');
+  lastResults=null;
+}
+
+// ══════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════
+window.addEventListener('resize',()=>{if(lastResults)drawEquityCurve(activeStep);});
+
+// Build single month area on start
+buildSingleMonthArea();
+updateRiskHint();
+updateRiskLadder();
+
+setTimeout(()=>runAnalysis(),350);
+</script>
+</body>
+</html>
